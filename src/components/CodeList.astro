@@ -1,0 +1,67 @@
+---
+import { CODE_GROUPS, codeAnchor, type CodeGroup } from '../lib/code-groups';
+import { formatDate } from '../lib/format';
+import type { GameCode, SourceRef } from '../lib/types';
+import CopyButton from './CopyButton.astro';
+
+interface Props {
+  codes: GameCode[];
+  sources: SourceRef[];
+  group: CodeGroup;
+}
+const { codes, sources, group } = Astro.props;
+const archive = group === 'expired' || group === 'past-date';
+---
+<ul class="code-list" role="list">
+  {codes.map((entry) => {
+    const refs = sources.filter((source) => entry.sources.includes(source.url));
+    const expiry = entry.reportedExpiry;
+    const expirySource = refs.find((source) => source.url === expiry?.source);
+    return (
+      <li
+        class="code-record"
+        id={codeAnchor(entry.code, entry.status)}
+        data-record={entry.code}
+        data-reward={entry.reward}
+        data-archive={archive ? '' : undefined}
+      >
+        <div class="code-row">
+          <div class="code-value">
+            <code>{entry.code}</code>
+            {expiry && expirySource && (
+              <span class="code-expiry" title={`Reported by ${expirySource.name}`}>
+                {group === 'past-date' ? 'Past cutoff' : 'Reported cutoff'}
+                {' · '}{expiry.approximate && 'Around '}
+                <time datetime={expiry.date}>{formatDate(expiry.date)}</time>
+              </span>
+            )}
+          </div>
+          <p class="code-reward">{entry.reward}</p>
+          <div class="code-actions" data-js-only hidden>
+            {!archive && <CopyButton value={entry.code} label="Copy" accessibleLabel={`Copy code ${entry.code}`} />}
+            <button type="button" class="button button--quiet redeemed-button" data-redeem aria-pressed="false" aria-label={`Redeemed ${entry.code}`}>
+              <span class="check-icon" aria-hidden="true"></span> Redeemed
+            </button>
+          </div>
+        </div>
+        <details class="code-details">
+          <summary>Sources &amp; notes <span>· {refs.length}</span><span class="sr-only"> sources for {entry.code}</span></summary>
+          <div class="code-details-body">
+            {group === 'past-date' && <p>On our last source read: {CODE_GROUPS[entry.status].label.toLowerCase()}.</p>}
+            {expirySource && <p>Cutoff reported by {expirySource.name}.</p>}
+            {entry.note && <p>{entry.note}</p>}
+            <ul class="code-source-list">
+              {refs.map((source) => (
+                <li>
+                  <a href={source.url}>{source.name}</a>
+                  <span>{source.dateKind === 'published' ? 'Published' : 'Updated'} <time datetime={source.updated}>{formatDate(source.updated)}</time></span>
+                </li>
+              ))}
+            </ul>
+            <CopyButton share label="Copy link to code" accessibleLabel={`Copy link to code ${entry.code}`} />
+          </div>
+        </details>
+      </li>
+    );
+  })}
+</ul>

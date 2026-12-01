@@ -30,7 +30,7 @@ const monthYearFmt = new Intl.DateTimeFormat('en-GB', {
 
 function parseIsoDate(iso: string): Date {
   const date = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) {
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) {
     throw new Error(`Invalid ISO date: ${iso}`);
   }
   return date;
@@ -58,8 +58,11 @@ export function formatMonthYear(iso: string): string {
 export function formatDateRange(isos: string[]): string {
   const unique = [...new Set(isos)].sort();
   if (unique.length === 0) return '';
-  if (unique.length === 1) return formatDate(unique[0]!);
-  return `${formatDayMonth(unique[0]!)} – ${formatDate(unique[unique.length - 1]!)}`;
+  const first = unique[0]!;
+  const last = unique.at(-1)!;
+  if (first === last) return formatDate(first);
+  const start = first.slice(0, 4) === last.slice(0, 4) ? formatDayMonth(first) : formatDate(first);
+  return `${start} – ${formatDate(last)}`;
 }
 
 /** "1 reported active code" / "3 reported active codes" */

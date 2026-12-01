@@ -52,7 +52,7 @@ function parseClient(raw: string | undefined, name: string): { client: string | 
   const match = CLIENT_RE.exec(raw);
   if (!match) {
     console.warn(
-      `[ads] ${name}="${raw}" is not a valid AdSense publisher id (expected "pub-…" or "ca-pub-…" followed by 10–20 digits). Ignoring it — no ads will be emitted. Never set a guessed placeholder.`,
+      `[ads] ${name} is not a valid AdSense publisher id (expected "pub-…" or "ca-pub-…" followed by 10–20 digits). Ignoring it — no ads will be emitted. Never set a guessed placeholder.`,
     );
     return { client: null, publisherId: null };
   }
@@ -63,7 +63,7 @@ function parseSlot(raw: string | undefined, name: string): AdUnitConfig | null {
   if (raw === undefined) return null;
   if (!SLOT_RE.exec(raw)) {
     console.warn(
-      `[ads] ${name}="${raw}" is not a valid AdSense slot id (expected 8–20 digits). Ignoring it — that unit will not be emitted.`,
+      `[ads] ${name} is not a valid AdSense slot id (expected 8–20 digits). Ignoring it — that unit will not be emitted.`,
     );
     return null;
   }

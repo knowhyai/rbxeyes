@@ -16,10 +16,10 @@ const W = 1200;
 const H = 630;
 
 // Brand palette (matches src/styles/global.css tokens).
-const BG = [11, 15, 14];        // #0b0f0e
-const INK = [236, 233, 225];    // #ece9e1
-const MINT = [127, 231, 182];   // #7fe7b6
-const MINT_SOFT = [185, 244, 217]; // #b9f4d9
+const BG = [16, 17, 26];        // #10111a
+const INK = [242, 239, 250];    // #f2effa
+const IRIS = [185, 173, 255];   // #b9adff
+const IRIS_SOFT = [220, 212, 255]; // #dcd4ff
 
 const px = new Uint8Array(W * H * 3);
 
@@ -147,14 +147,14 @@ function drawText(str, x0, y0, scale, color, a = 1) {
 /* ---------- compose the card ---------- */
 fill(BG);
 
-// Mint glow behind the eye (two soft radial passes, right side).
+// Iris glow behind the eye (two soft radial passes, right side).
 {
   const cx = 905, cy = 300;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const d = Math.hypot((x - cx) / 420, (y - cy) / 330);
       const a = Math.max(0, 0.16 * (1 - d));
-      if (a > 0) blend(x, y, MINT, a);
+      if (a > 0) blend(x, y, IRIS, a);
     }
   }
 }
@@ -162,30 +162,30 @@ fill(BG);
 // Sparse sparkle dots, fixed positions.
 const SPARKS = [[172, 520], [640, 96], [1130, 545], [70, 92], [540, 566], [1168, 128]];
 for (const [sx, sy] of SPARKS) {
-  disc(sx, sy, 2.4, MINT, 0.4);
-  disc(sx, sy, 1.1, MINT_SOFT, 0.55);
+  disc(sx, sy, 2.4, IRIS, 0.4);
+  disc(sx, sy, 1.1, IRIS_SOFT, 0.55);
 }
 
 // Inner hairline frame.
-rectOutline(26, 26, W - 27, H - 27, MINT, 0.14);
+rectOutline(26, 26, W - 27, H - 27, IRIS, 0.14);
 
 // The eye mark, centered right.
 const EX = 915, EY = 315;
-dottedRing(EX, EY, 252, MINT, 0.16);
-dottedRing(EX, EY, 228, MINT, 0.10);
-vesicaOutline(EX, EY, 212, 96, 7, MINT, 0.55);
+dottedRing(EX, EY, 252, IRIS, 0.16);
+dottedRing(EX, EY, 228, IRIS, 0.10);
+vesicaOutline(EX, EY, 212, 96, 7, IRIS, 0.55);
 // Lash rays above the eye.
-line(EX - 132, EY - 108, EX - 158, EY - 146, MINT, 0.4);
-line(EX - 34, EY - 152, EX - 42, EY - 196, MINT, 0.4);
-line(EX + 74, EY - 138, EX + 102, EY - 172, MINT, 0.4);
-line(EX + 150, EY - 66, EX + 188, EY - 88, MINT, 0.4);
+line(EX - 132, EY - 108, EX - 158, EY - 146, IRIS, 0.4);
+line(EX - 34, EY - 152, EX - 42, EY - 196, IRIS, 0.4);
+line(EX + 74, EY - 138, EX + 102, EY - 172, IRIS, 0.4);
+line(EX + 150, EY - 66, EX + 188, EY - 88, IRIS, 0.4);
 // Iris rings + pupil + highlight.
-ring(EX, EY, 112, 9, MINT, 0.5);
-dottedRing(EX, EY, 88, MINT, 0.22);
-ring(EX, EY, 62, 6, MINT, 0.34);
-disc(EX, EY, 30, MINT, 0.5);
-disc(EX - 32, EY - 30, 10, MINT_SOFT, 0.9);
-disc(EX + 52, EY + 44, 4.5, MINT_SOFT, 0.5);
+ring(EX, EY, 112, 9, IRIS, 0.5);
+dottedRing(EX, EY, 88, IRIS, 0.22);
+ring(EX, EY, 62, 6, IRIS, 0.34);
+disc(EX, EY, 30, IRIS, 0.5);
+disc(EX - 32, EY - 30, 10, IRIS_SOFT, 0.9);
+disc(EX + 52, EY + 44, 4.5, IRIS_SOFT, 0.5);
 
 // Wordmark + tagline, left.
 const brand = 'rbxeyes';
@@ -193,12 +193,12 @@ const brandScale = 13;
 const brandX = 96;
 const brandY = 196;
 drawText(brand, brandX, brandY, brandScale, INK, 1);
-// Mint underline echoing the eyebrow rule on the site.
+// Iris underline echoing the eyebrow rule on the site.
 for (let x = brandX; x < brandX + textWidth(brand, brandScale); x += 10) {
-  line(x, brandY + 8 * brandScale + 22, Math.min(x + 6, brandX + textWidth(brand, brandScale)), brandY + 8 * brandScale + 22, MINT, 0.75);
+  line(x, brandY + 8 * brandScale + 22, Math.min(x + 6, brandX + textWidth(brand, brandScale)), brandY + 8 * brandScale + 22, IRIS, 0.75);
 }
 const tagline = 'honest roblox code tracker';
-drawText(tagline, brandX, brandY + 8 * brandScale + 58, 4, MINT, 0.92);
+drawText(tagline, brandX, brandY + 8 * brandScale + 58, 4, IRIS, 0.92);
 
 /* ---------- minimal PNG encoder (color type 2, RGB8) ---------- */
 const crcTable = (() => {

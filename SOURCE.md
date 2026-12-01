@@ -111,3 +111,13 @@ the page at that URL reported that title and creator when read.
 All seed rows use `lastChecked: 2026-11-06` and each source's own date in `sourceUpdated`.
 Nothing on the site re-checks codes automatically, and no data field is ever updated by the
 build — updates happen only when a person re-reads sources and edits the JSON.
+
+## R1 cutoff metadata
+
+R1 transcribed seven cutoff dates from the GamesRadar notes already recorded in the
+6 November 2026 snapshot. Two codes have an approximate 15 November cutoff, four have
+an approximate 10 November cutoff and FREECODE11 has a 6 November cutoff without a time.
+Destructoid’s HALLOWEN2026 spelling retains its needs-check status. The 10 November
+cutoff from GamesRadar is attributed to HALLOWEEN2026 on that source’s listing.
+The original code strings, rewards, source-read dates and recorded source statuses
+remain as captured. The cutoff view does not represent a new source read.

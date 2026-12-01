@@ -19,7 +19,6 @@ const STATUSES = new Set(['active', 'needs-check', 'expired']);
 const IDENTIFIERS = /^[a-z0-9-]+$/;
 
 const errors = [];
-const warnings = [];
 
 function fail(file, message) {
   errors.push(`${file}: ${message}`);
@@ -56,26 +55,38 @@ function validateGame(file, game) {
   if (!isIsoDate(game.lastChecked)) {
     fail(file, `lastChecked must be an ISO calendar date YYYY-MM-DD (got ${JSON.stringify(game.lastChecked)})`);
   }
-  if (game.gameUrl !== undefined && !isHttpsUrl(game.gameUrl)) {
-    fail(file, `gameUrl must be an https URL (got ${JSON.stringify(game.gameUrl)})`);
+  if (game.gameUrl !== undefined) {
+    if (typeof game.gameUrl !== 'string' || !/^https:\/\/www\.roblox\.com\/games\/\d+(?:\/[\w-]+)?\/?$/.test(game.gameUrl)) {
+      fail(file, 'gameUrl must be an HTTPS Roblox experience URL');
+    }
+    if (typeof game.gameUrlCredit !== 'string' || !game.gameUrlCredit.trim()) {
+      fail(file, 'gameUrl must name who verified or shared it in gameUrlCredit');
+    }
   }
 
   // --- sources ---
   if (!Array.isArray(game.sources) || game.sources.length < 2) {
     fail(file, 'sources must be an array with at least two entries (our two-source rule)');
   } else {
-    const seenUrls = new Set();
+    const sourcesByUrl = new Map();
     for (const [index, source] of game.sources.entries()) {
       const label = `sources[${index}]`;
+      if (!source || typeof source !== 'object') {
+        fail(file, `${label} must be an object`);
+        continue;
+      }
       if (typeof source.name !== 'string' || source.name.trim() === '') {
         fail(file, `${label}.name must be a non-empty string`);
       }
+      if (source.short !== undefined && (typeof source.short !== 'string' || !source.short.trim())) {
+        fail(file, `${label}.short must be a non-empty string when provided`);
+      }
       if (typeof source.url !== 'string' || !isHttpsUrl(source.url)) {
         fail(file, `${label}.url must be an https URL (got ${JSON.stringify(source.url)})`);
-      } else if (seenUrls.has(source.url)) {
+      } else if (sourcesByUrl.has(source.url)) {
         fail(file, `${label}.url duplicates an earlier source: ${source.url}`);
       } else {
-        seenUrls.add(source.url);
+        sourcesByUrl.set(source.url, source);
       }
       if (!isIsoDate(source.updated)) {
         fail(file, `${label}.updated must be an ISO calendar date (got ${JSON.stringify(source.updated)})`);
@@ -97,8 +108,8 @@ function validateGame(file, game) {
         fail(file, `${label} must be an object`);
         continue;
       }
-      if (typeof code.code !== 'string' || code.code.trim() === '' || code.code !== code.code.trim()) {
-        fail(file, `${label}.code must be a non-empty string without surrounding whitespace`);
+      if (typeof code.code !== 'string' || code.code.trim() === '' || code.code !== code.code.trim() || !/^[^\p{Cc}\p{Cs}]+$/u.test(code.code)) {
+        fail(file, `${label}.code must be a non-empty string without surrounding whitespace or control characters`);
       } else if (seenCodes.has(code.code)) {
         fail(file, `duplicate code string: ${code.code}`);
       } else {
@@ -113,21 +124,34 @@ function validateGame(file, game) {
       if (typeof code.note !== 'string') {
         fail(file, `${label}.note must be a string (may be empty, must exist)`);
       }
-      if (code.status === 'needs-check' && code.note.trim() === '') {
+      if (code.status === 'needs-check' && (typeof code.note !== 'string' || code.note.trim() === '')) {
         fail(file, `${label} is needs-check and must explain the uncertainty in its note`);
       }
       if (!Array.isArray(code.sources) || code.sources.length === 0) {
         fail(file, `${label}.sources must be a non-empty array of source URLs`);
       } else {
         for (const url of code.sources) {
-          if (!seenUrls.has(url)) {
+          if (!sourcesByUrl.has(url)) {
             fail(file, `${label}.sources references a URL not listed in this game's sources: ${url}`);
           }
         }
-        if (code.status === 'active' && new Set(code.sources).size < 2) {
-          warnings.push(
-            `${file}: ${label} is active but cites fewer than two sources — our two-source rule says such codes belong in needs-check`,
-          );
+        if (new Set(code.sources).size !== code.sources.length) {
+          fail(file, `${label}.sources contains duplicate URLs`);
+        }
+        const domains = new Set(
+          code.sources.filter((url) => sourcesByUrl.has(url))
+            .map((url) => new URL(url).hostname.replace(/^www\./, '')),
+        );
+        if (code.status === 'active' && domains.size < 2) {
+          fail(file, `${label} is active but cites fewer than two independent source domains`);
+        }
+      }
+      if (code.reportedExpiry !== undefined) {
+        const expiry = code.reportedExpiry;
+        if (!expiry || !isIsoDate(expiry.date) || typeof expiry.approximate !== 'boolean') {
+          fail(file, `${label}.reportedExpiry must have a valid date and an approximate boolean`);
+        } else if (!sourcesByUrl.has(expiry.source) || !Array.isArray(code.sources) || !code.sources.includes(expiry.source)) {
+          fail(file, `${label}.reportedExpiry.source must be one of the code's cited URLs`);
         }
       }
       if (!isIsoDate(code.lastChecked)) {
@@ -146,8 +170,8 @@ function validateGame(file, game) {
         // sourceUpdated must equal the unique dates of the referenced sources.
         const expected = [
           ...new Set(
-            code.sources
-              .map((url) => game.sources.find((s) => s.url === url)?.updated)
+            (Array.isArray(code.sources) ? code.sources : [])
+              .map((url) => sourcesByUrl.get(url)?.updated)
               .filter((d) => d !== undefined),
           ),
         ].sort();
@@ -180,10 +204,6 @@ for (const file of files) {
     continue;
   }
   validateGame(file, parsed);
-}
-
-for (const warning of warnings) {
-  console.warn(`validate-data: warning: ${warning}`);
 }
 
 if (errors.length > 0) {

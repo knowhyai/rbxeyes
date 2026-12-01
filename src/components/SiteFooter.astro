@@ -1,7 +1,7 @@
 ---
 import EyeLogo from './EyeLogo.astro';
-import { GAMES, SITE_LAST_READ } from '../lib/games';
-import { formatDate } from '../lib/format';
+import { GAMES } from '../lib/games';
+import { featuredTools, moreTools } from '../lib/knowhy';
 ---
 <footer class="site-footer">
   <div class="container">
@@ -9,31 +9,42 @@ import { formatDate } from '../lib/format';
       <div>
         <a class="brand" href="/" aria-label="rbxeyes home">
           <span class="brand-mark"><EyeLogo size={24} /></span>
-          <span class="brand-word">rbx<em>eyes</em></span>
+          <span class="brand-word">rbx<span>eyes</span></span>
         </a>
-        <p class="footer-tag">
-          An independent, manually maintained Roblox code tracker. Statuses are reported by the
-          sources cited on each page — never tested in-game, never automatic.
-        </p>
+        <p class="footer-tag">An independent, manually maintained Roblox code tracker.</p>
       </div>
-      <nav class="footer-nav" aria-label="Footer">
-        <h3>Pages</h3>
-        {GAMES.map((game) => (
-          <a href={game.path}>{game.navLabel} codes</a>
-        ))}
+      <nav class="footer-nav" aria-label="Code guides">
+        <h2>Code guides</h2>
+        {GAMES.map((game) => <a href={game.path}>{game.title}</a>)}
+      </nav>
+      <nav class="footer-nav" aria-label="Site information">
+        <h2>Site information</h2>
         <a href="/about/">About &amp; method</a>
         <a href="/privacy/">Privacy policy</a>
         <a href="/terms/">Terms of use</a>
       </nav>
-      <div class="footer-meta">
-        <h3>Honesty</h3>
-        <p>Data as of {formatDate(SITE_LAST_READ)}.</p>
-        <p>No accounts. No payments. No Robux generators. Not affiliated with Roblox Corporation or any game developer.</p>
+    </div>
+    <nav class="footer-tools" id="knowhy-tools" aria-labelledby="knowhy-title">
+      <div class="footer-tools-heading">
+        <h2 id="knowhy-title">More tools by KNOWHY</h2>
+        <a class="directory-link" href="https://knowhy.net/en/">
+          <span>Curated Directory</span><small>knowhy.net</small><span aria-hidden="true">↗</span>
+        </a>
       </div>
-    </div>
-    <div class="footer-bottom">
-      <span>© 2026 rbxeyes — an unofficial fan-made tracker.</span>
-      <span>Codes can expire at any time; redemption results are never certain.</span>
-    </div>
+      <ul class="tool-links tool-links--featured" role="list">
+        {featuredTools.map(({ label, host, path }) => (
+          <li><a href={`https://${host}${path ?? '/'}`}><span>{label}</span><small>{host}</small><span aria-hidden="true">↗</span></a></li>
+        ))}
+      </ul>
+      <details class="footer-more">
+        <summary>All KNOWHY tools</summary>
+        <ul class="tool-links" role="list">
+          {moreTools.map(({ label, host, path }) => (
+            <li><a href={`https://${host}${path ?? '/'}`}><span>{label}</span><small>{host}</small><span aria-hidden="true">↗</span></a></li>
+          ))}
+        </ul>
+      </details>
+    </nav>
+    <p class="footer-bottom">An unofficial fan site. Roblox and game names are trademarks of their respective owners.</p>
   </div>
 </footer>

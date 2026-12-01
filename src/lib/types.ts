@@ -33,6 +33,8 @@ export interface GameCode {
   status: CodeStatus;
   /** Discrepancies, expiry dates and requirements, stated openly. May be empty. */
   note: string;
+  /** A cutoff reported by a source for this exact spelling. The time of day may be unknown. */
+  reportedExpiry?: { date: string; source: string; approximate: boolean };
   /** URLs of the sources (from the game's `sources` list) that list this code. */
   sources: string[];
   /** The date we actually read the sources (ISO calendar date). */
@@ -65,11 +67,8 @@ export interface FaqItem {
   a: string;
 }
 
-/** Tone for callout boxes. */
-export type CalloutTone = 'mint' | 'amber' | 'rose';
-
 export interface Callout {
   title: string;
   body: string;
-  tone: CalloutTone;
+  caution?: boolean;
 }

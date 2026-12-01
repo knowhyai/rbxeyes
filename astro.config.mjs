@@ -1,25 +1,28 @@
 // @ts-check
+import { copyFile } from 'node:fs/promises';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import { loadEnv } from 'vite';
 
-/**
- * SITE_URL is the single source of truth for this site's origin.
- * It feeds the <link rel="canonical"> URLs, Open Graph URLs, the
- * @astrojs/sitemap output and the generated robots.txt — they all
- * use the same domain by construction.
- *
- * Override it at build time when previewing on another origin, e.g.:
- *   SITE_URL=https://preview.example.org pnpm build
- */
-const SITE_URL = (process.env.SITE_URL ?? 'https://rbxeyes.com').replace(/\/+$/, '');
+const { SITE_URL } = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), 'SITE_URL');
+const site = new URL(SITE_URL?.trim() || 'https://rbxeyes.pages.dev');
+if (site.protocol !== 'https:' || site.username || site.password || site.href !== site.origin + '/') {
+  throw new Error('SITE_URL must be an HTTPS origin without credentials, path, query or fragment.');
+}
 
 export default defineConfig({
-  site: SITE_URL,
-  // Fully static output in ./dist, ready for any static host (Cloudflare Pages).
+  site: site.origin,
   output: 'static',
   trailingSlash: 'always',
-  build: {
-    format: 'directory',
-  },
-  integrations: [sitemap()],
+  build: { format: 'directory' },
+  integrations: [
+    sitemap({ filter: (url) => !/^\/404(?:\.html)?\/?$/.test(new URL(url).pathname) }),
+    {
+      name: 'sitemap-alias',
+      hooks: {
+        'astro:build:done': ({ dir }) =>
+          copyFile(new URL('sitemap-index.xml', dir), new URL('sitemap.xml', dir)),
+      },
+    },
+  ],
 });
