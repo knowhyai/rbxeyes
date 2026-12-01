@@ -1,6 +1,6 @@
 ---
 /**
- * The rbxeyes eye mark — a stylized anime-style eye with a mint iris.
+ * The rbxeyes eye mark — a stylized anime-style eye with a tinted iris.
  * Decorative only: always rendered with aria-hidden.
  */
 interface Props {
@@ -24,6 +24,6 @@ const { size = 30 } = Astro.props;
   />
   <circle cx="24" cy="24" r="8.6" stroke="currentColor" stroke-width="2.2" />
   <circle cx="24" cy="24" r="4.6" fill="currentColor" />
-  <circle cx="20.6" cy="20.4" r="1.5" fill="#0b0f0e" />
+  <circle cx="20.6" cy="20.4" r="1.5" fill="var(--bg-0)" />
   <path d="M9.5 13.5 12 16M38.5 13.5 36 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
 </svg>

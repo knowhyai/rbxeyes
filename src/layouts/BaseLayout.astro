@@ -2,78 +2,90 @@
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
-import { SITE_NAME, SITE_URL } from '../consts';
+import { SITE_LANG, SITE_NAME, SITE_URL } from '../consts';
 import { ads } from '../lib/ads';
-import type { FaqItem } from '../lib/types';
+import type { GameRecord } from '../lib/games';
 
 interface Props {
   title: string;
   description: string;
-  /** Canonical path of this page, e.g. '/' or '/codes-for-aotr/'. */
   path: string;
-  /** Optional FAQ list — rendered as matching FAQPage JSON-LD. */
-  faqs?: FaqItem[];
+  game?: GameRecord;
+  noindex?: boolean;
 }
 
-const { title, description, path, faqs } = Astro.props;
-const canonical = `${SITE_URL}${path}`;
-const ogImage = `${SITE_URL}/og.png`;
-
-let faqLd: string | null = null;
-if (faqs && faqs.length > 0) {
-  faqLd = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: faqs.map((faq) => ({
-      '@type': 'Question',
-      name: faq.q,
-      acceptedAnswer: { '@type': 'Answer', text: faq.a },
-    })),
-  }).replace(/</g, '\\u003c');
-}
+const { title, description, path, game, noindex = false } = Astro.props;
+const canonical = new URL(path, SITE_URL).href;
+const ogImage = new URL('/og.png', SITE_URL).href;
+const imageAlt = 'rbxeyes eye mark and Roblox code tracker wordmark';
+const siteId = `${SITE_URL}/#website`;
+const schema = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', '@id': siteId, name: SITE_NAME, url: `${SITE_URL}/`, inLanguage: SITE_LANG },
+    {
+      '@type': game ? ['CollectionPage', 'FAQPage'] : 'WebPage',
+      '@id': canonical,
+      url: canonical,
+      name: title,
+      description,
+      inLanguage: SITE_LANG,
+      isPartOf: { '@id': siteId },
+      ...(game && {
+        about: { '@type': 'VideoGame', name: game.title, url: game.gameUrl },
+        citation: game.sources.map((source) => source.url),
+        mainEntity: game.faqs.map(({ q, a }) => ({
+          '@type': 'Question',
+          name: q,
+          acceptedAnswer: { '@type': 'Answer', text: a },
+        })),
+      }),
+    },
+  ],
+}).replace(/</g, '\\u003c');
 ---
 <!doctype html>
-<html lang="en">
+<html lang={SITE_LANG}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content="#0b0f0e" />
-
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={SITE_NAME} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={ogImage} />
-    <meta property="og:image:alt" content="rbxeyes — an eye mark over the words “rbxeyes · honest Roblox code tracker”" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:type" content="image/png" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
-
-    {/* Google AdSense library — loaded only when a real, valid publisher id
-        is configured at build time. Never a placeholder or test id. */}
-    {ads.enabled && ads.client && (
+    <link rel="sitemap" href="/sitemap.xml" type="application/xml" />
+    <meta name="theme-color" content="#10111a" />
+    {noindex ? (
+      <meta name="robots" content="noindex, follow" />
+    ) : (
+      <>
+        <link rel="canonical" href={canonical} />
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content="en_US" />
+        <meta property="og:site_name" content={SITE_NAME} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={ogImage} />
+        <meta property="og:image:alt" content={imageAlt} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:type" content="image/png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={ogImage} />
+        <meta name="twitter:image:alt" content={imageAlt} />
+        <script is:inline type="application/ld+json" set:html={schema} />
+      </>
+    )}
+    {!noindex && ads.enabled && ads.client && (
       <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ads.client}`} crossorigin="anonymous"></script>
     )}
-
-    {faqLd && <script type="application/ld+json" set:html={faqLd} />}
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <SiteHeader path={path} />
-    <main id="main">
-      <slot />
-    </main>
+    <main id="main" tabindex="-1"><slot /></main>
     <SiteFooter />
   </body>
 </html>

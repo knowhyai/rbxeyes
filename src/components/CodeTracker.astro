@@ -1,0 +1,229 @@
+---
+import CodeList from './CodeList.astro';
+import AdSlot from './AdSlot.astro';
+import { CODE_GROUPS, getCodeGroup, type CodeGroup } from '../lib/code-groups';
+import { plural } from '../lib/format';
+import type { GameRecord } from '../lib/games';
+
+interface Props {
+  game: GameRecord;
+  today: string;
+}
+const { game, today } = Astro.props;
+const descriptions: Record<CodeGroup, string> = {
+  active: 'Listed by at least two guides on the read date.',
+  'needs-check': 'Sources disagree, coverage is limited or the cutoff was uncertain at our last read.',
+  'past-date': 'A cited cutoff date has passed. These codes are kept for reference.',
+  expired: 'Sources explicitly listed these codes as expired or removed.',
+};
+const groups = (Object.keys(CODE_GROUPS) as CodeGroup[]).map((key) => ({
+  key,
+  ...CODE_GROUPS[key],
+  codes: game.codes.filter((entry) => getCodeGroup(entry, today) === key),
+}));
+const displayedGroups = groups.filter(({ key, codes }) => key === 'active' || codes.length);
+---
+<section class="section container tracker-section" id="codes" aria-labelledby="code-list-title">
+  <div class="section-heading">
+    <h2 class="section-title" id="code-list-title">Code list</h2>
+    <a href="#sources">See sources</a>
+  </div>
+  <code-tracker data-game={game.id}>
+    <div class="tracker-controls" data-js-only hidden>
+      <div class="tracker-fields">
+        <label class="tracker-field">
+          <span>Find a code or reward</span>
+          <input type="search" data-query placeholder="Search codes and rewards" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="tracker-field">
+          <span>Status</span>
+          <select data-filter>
+            <option value="all">All statuses</option>
+            {displayedGroups.filter(({ codes }) => codes.length > 0).map(({ key, label }) => <option value={key}>{key === 'past-date' ? 'Past cutoff date' : label}</option>)}
+          </select>
+        </label>
+        <label class="tracker-check">
+          <input type="checkbox" data-hide-redeemed />
+          <span>Hide redeemed</span>
+        </label>
+      </div>
+      <div class="tracker-meta">
+        <p data-results role="status">{plural(game.codes.length, 'code')} shown</p>
+        <p data-progress>0 marked redeemed</p>
+      </div>
+      <p class="tracker-storage-note" data-storage-note hidden>Browser storage is unavailable. Changes last until you leave this page.</p>
+    </div>
+    <div class="empty-state" data-empty hidden>
+      <p>No codes match these filters.</p>
+      <button class="button button--quiet" type="button" data-reset>Clear filters</button>
+    </div>
+    {displayedGroups.map(({ key, id, label, codes }) => (
+      <>
+        <section class="code-group" id={id} data-group={key} aria-labelledby={`${id}-title`}>
+          <div class="group-heading">
+            <h3 id={`${id}-title`}>{label} <span class="group-count" data-count>{codes.length}</span></h3>
+            <p>{codes.length ? descriptions[key] : 'No codes meet our active listing criteria in this snapshot.'}</p>
+          </div>
+          {codes.length > 0 && <CodeList codes={codes} group={key} sources={game.sources} />}
+        </section>
+        {key === 'active' && <AdSlot slot="top" />}
+      </>
+    ))}
+    <p class="sr-only" data-copy-status role="status"></p>
+  </code-tracker>
+</section>
+
+<script>
+  import { copyText } from '../lib/clipboard';
+
+  class CodeTracker extends HTMLElement {
+    connectedCallback() {
+      const query = this.querySelector<HTMLInputElement>('[data-query]')!;
+      const filter = this.querySelector<HTMLSelectElement>('[data-filter]')!;
+      const hideRedeemed = this.querySelector<HTMLInputElement>('[data-hide-redeemed]')!;
+      const groups = [...this.querySelectorAll<HTMLElement>('[data-group]')];
+      const records = [...this.querySelectorAll<HTMLElement>('[data-record]')];
+      const results = this.querySelector<HTMLElement>('[data-results]')!;
+      const progress = this.querySelector<HTMLElement>('[data-progress]')!;
+      const empty = this.querySelector<HTMLElement>('[data-empty]')!;
+      const copyStatus = this.querySelector<HTMLElement>('[data-copy-status]')!;
+      const storageNote = this.querySelector<HTMLElement>('[data-storage-note]')!;
+      const storageKey = `rbxeyes:redeemed:v1:${this.dataset.game}`;
+      const timers = new WeakMap<HTMLButtonElement, number>();
+
+      function readRedeemed(raw: string | null): Set<string> {
+        try {
+          const parsed: unknown = JSON.parse(raw ?? '[]');
+          return new Set(Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string') : []);
+        } catch {
+          return new Set();
+        }
+      }
+
+      let redeemed = new Set<string>();
+      try {
+        redeemed = readRedeemed(localStorage.getItem(storageKey));
+      } catch {
+        storageNote.hidden = false;
+      }
+
+      function render() {
+        const needle = query.value.trim().toLowerCase();
+        const filtered = needle !== '' || hideRedeemed.checked || filter.value !== 'all';
+        let total = 0;
+        let marked = 0;
+        for (const group of groups) {
+          let shown = 0;
+          for (const record of group.querySelectorAll<HTMLElement>('[data-record]')) {
+            const code = record.dataset.record!;
+            const done = redeemed.has(code);
+            record.querySelector('[data-redeem]')!.setAttribute('aria-pressed', String(done));
+            record.querySelector<HTMLElement>('.code-actions')!.hidden = record.hasAttribute('data-archive') && !done;
+            if (done) marked++;
+            const matches = `${code} ${record.dataset.reward}`.toLowerCase().includes(needle);
+            record.hidden = (filter.value !== 'all' && filter.value !== group.dataset.group)
+              || !matches || (hideRedeemed.checked && done);
+            if (!record.hidden) shown++;
+          }
+          group.hidden = !shown && (filtered || group.dataset.group !== 'active');
+          group.querySelector<HTMLElement>('[data-count]')!.textContent = String(shown);
+          total += shown;
+        }
+        results.textContent = `${total} ${total === 1 ? 'code' : 'codes'} shown`;
+        progress.textContent = `${marked} marked redeemed`;
+        empty.hidden = total > 0 || !filtered;
+      }
+
+      function resetFilters() {
+        query.value = '';
+        filter.value = 'all';
+        hideRedeemed.checked = false;
+        render();
+      }
+
+      function revealHash() {
+        let id: string;
+        try {
+          id = decodeURIComponent(location.hash.slice(1));
+        } catch {
+          return;
+        }
+        const record = records.find((item) => item.id === id);
+        const group = groups.find((item) => item.id === id);
+        if (record?.hidden || group?.hidden) resetFilters();
+        const details = record?.querySelector('details');
+        if (details) details.open = true;
+        (record ?? group)?.scrollIntoView({ block: 'start' });
+      }
+
+      query.addEventListener('input', render);
+      filter.addEventListener('change', render);
+      hideRedeemed.addEventListener('change', render);
+      window.addEventListener('hashchange', revealHash);
+      window.addEventListener('storage', (event) => {
+        if (event.key !== storageKey && event.key !== null) return;
+        redeemed = readRedeemed(event.newValue);
+        render();
+      });
+
+      this.addEventListener('click', async (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest('button');
+        if (!(button instanceof HTMLButtonElement)) return;
+        if (button.hasAttribute('data-reset')) {
+          resetFilters();
+          query.focus();
+          return;
+        }
+        const record = button.closest<HTMLElement>('[data-record]');
+        if (!record) return;
+        const code = record.dataset.record!;
+        if (button.hasAttribute('data-redeem')) {
+          if (redeemed.has(code)) redeemed.delete(code);
+          else redeemed.add(code);
+          try {
+            localStorage.setItem(storageKey, JSON.stringify([...redeemed]));
+          } catch {
+            storageNote.hidden = false;
+          }
+          render();
+          if (record.hidden) hideRedeemed.focus();
+          else if (record.hasAttribute('data-archive')) record.querySelector('summary')?.focus();
+          return;
+        }
+
+        if (!button.hasAttribute('data-copy') || button.hasAttribute('aria-busy')) return;
+        const share = button.hasAttribute('data-copy-link');
+        const label = button.querySelector('span')!;
+        const originalLabel = button.dataset.originalLabel ?? label.textContent ?? '';
+        const originalName = button.dataset.originalName ?? button.getAttribute('aria-label') ?? originalLabel;
+        button.dataset.originalLabel = originalLabel;
+        button.dataset.originalName = originalName;
+        button.setAttribute('aria-busy', 'true');
+        clearTimeout(timers.get(button));
+        const link = new URL(location.pathname, location.origin);
+        link.hash = encodeURIComponent(record.id);
+        const success = await copyText(share ? link.href : code);
+        button.removeAttribute('aria-busy');
+        label.textContent = success ? 'Copied' : 'Copy failed';
+        button.setAttribute('aria-label', `${label.textContent} ${share ? 'link to code' : 'code'} ${code}`);
+        button.dataset.copyState = success ? 'success' : 'error';
+        copyStatus.textContent = success
+          ? (share ? `Link to ${code} copied.` : `Code ${code} copied.`)
+          : (share ? 'Could not copy the link.' : `Could not copy ${code}. Select the code text to copy it manually.`);
+        timers.set(button, window.setTimeout(() => {
+          label.textContent = originalLabel;
+          button.setAttribute('aria-label', originalName);
+          delete button.dataset.copyState;
+          copyStatus.textContent = '';
+        }, 2600));
+      });
+
+      this.querySelectorAll<HTMLElement>('[data-js-only]').forEach((element) => { element.hidden = false; });
+      render();
+      if (location.hash) requestAnimationFrame(revealHash);
+    }
+  }
+
+  customElements.define('code-tracker', CodeTracker);
+</script>

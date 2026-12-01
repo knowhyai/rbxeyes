@@ -1,7 +1,7 @@
 {
   "name": "rbxeyes",
   "version": "0.1.0",
-  "description": "rbxeyes.com — an honest, manually maintained Roblox redeem-code tracker. Static site built with Astro.",
+  "description": "An independent, manually maintained Roblox redeem-code tracker.",
   "type": "module",
   "private": true,
   "packageManager": "pnpm@10.34.6",
@@ -14,10 +14,17 @@
     "preview": "astro preview",
     "validate": "node scripts/validate-data.mjs",
     "og": "node scripts/generate-og.mjs",
-    "astro": "astro"
+    "astro": "astro",
+    "check": "astro check",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.2.0",
     "astro": "^5.0.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.7",
+    "typescript": "5.9.3",
+    "vite": "6.4.5"
   }
 }

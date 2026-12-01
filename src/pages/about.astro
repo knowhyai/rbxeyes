@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HeroArt from '../components/HeroArt.astro';
+
 import Steps from '../components/Steps.astro';
 import StatusBadge from '../components/StatusBadge.astro';
 import RelatedGames from '../components/RelatedGames.astro';
@@ -12,7 +12,7 @@ const checkedSteps = [
   'On a given day, we open several independent code pages for a game — at least two, from different publishers.',
   'We read what they say code by code: the exact code string, the reward text, any expiry date and any requirement.',
   'A code is listed as “reported active” only when at least two independent sources agree it currently works. Agreement is about the code working — reward wording can still differ, and those differences are noted on the code itself, never silently merged.',
-  'Codes with a single source, conflicting spellings, or an expiry that lands on our read date go to “worth trying” with the exact uncertainty spelled out.',
+  'Codes with a single source, conflicting spellings, or an expiry that lands on our read date go to “needs check” with the exact uncertainty spelled out.',
   'We record the read date and each source’s own updated date on every page — that is the “last read” you see, never a build timestamp.',
 ];
 
@@ -24,8 +24,12 @@ const statusNotes = [
   },
   {
     status: 'needs-check' as const,
-    title: 'Needs check / worth trying',
+    title: 'Needs check',
     body: 'Something is uncertain: sources disagree on the spelling, only one source lists it, or its expiry lands on our read date. Each entry says exactly what is uncertain so you can decide whether to try it.',
+  },
+  {
+    title: 'Past reported expiry',
+    body: 'A cited cutoff has passed. We preserve the status originally reported on the read date, plus the publisher and its cutoff date, for reference.',
   },
   {
     status: 'expired' as const,
@@ -40,7 +44,6 @@ const statusNotes = [
   path="/about/"
 >
   <section class="hero">
-    <HeroArt />
     <div class="container">
       <p class="eyebrow">About rbxeyes</p>
       <h1 class="hero-title">A code tracker that tells you <span class="month">exactly how it knows</span></h1>
@@ -67,13 +70,13 @@ const statusNotes = [
   <section class="section container" id="statuses">
     <h2 class="section-title">What our status labels mean</h2>
     <p class="section-sub">
-      Three labels, each a claim about sources — never a claim about the game itself.
+      Each label reflects a source report or a date printed by a source.
     </p>
     <div class="section-body faq">
       {statusNotes.map((note) => (
         <div class="faq-item">
           <div class="status-row">
-            <StatusBadge status={note.status} />
+            {note.status && <StatusBadge status={note.status} />}
             <strong class="status-title">{note.title}</strong>
           </div>
           <p class="faq-a status-body">{note.body}</p>
@@ -88,9 +91,9 @@ const statusNotes = [
       <p>
         Every game page shows two kinds of dates. <strong>Last read</strong> is the day we actually
         opened the source pages ({formatDate(SITE_LAST_READ)} for the current data). Each source’s own
-        <strong>updated/published</strong> date is shown next to it, because a page can say “active”
-        days after it was genuinely last touched. The month in each page’s headline comes from our
-        read date — never from the clock at build time, so a rebuild never silently “refreshes” the data.
+        <strong>updated/published</strong> date is shown beside each citation. Code-page search titles
+        use the read month from the data. At build time we compare a source-reported cutoff against
+        the UTC calendar date. A cutoff earlier than that date appears in “Past reported expiry”.
       </p>
       <p>
         We keep the reward text <strong>verbatim</strong> from the most recent source. When two
@@ -131,8 +134,9 @@ const statusNotes = [
   <section class="section container" id="about-disclaimer">
     <div class="section-body">
       <Disclaimer gameTitle="the games we cover" />
+      <p class="legal-links">Find more browser tools in <a href="#knowhy-tools">the KNOWHY directory below</a>.</p>
       <p class="legal-links">
-        <a href="/privacy/">Privacy policy</a> · <a href="/terms/">Terms of use</a> · contact:
+        <a href="/privacy/">Privacy policy</a> · <a href="/terms/">Terms of use</a> · Contact
         <a href="mailto:noaitell@knowhy.net">noaitell@knowhy.net</a>
       </p>
     </div>
@@ -149,7 +153,7 @@ const statusNotes = [
   }
 
   .status-title {
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     font-size: 1.05rem;
     font-weight: 600;
   }

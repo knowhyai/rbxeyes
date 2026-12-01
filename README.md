@@ -1,184 +1,96 @@
-# rbxeyes.com
+# rbxeyes
 
-An honest, manually maintained **Roblox redeem-code tracker**. Static site, no accounts, no
-payments, no Robux generators — just code lists with sources, read dates and disagreements
-kept in the open.
+An independent, English-language Roblox redeem-code tracker. The site publishes
+manual source snapshots, exact reward wording, cutoff reports and in-game redemption
+steps. Players can search and filter a game's full code history, copy a code or a
+link to it, and mark codes redeemed in their current browser.
 
-- **Home (`/`)** — +1 Anime Eyes codes (primary SEO target: "anime eyes roblox codes", "+1 anime eyes codes")
-- **`/codes-for-aotr/`** — Attack on Titan Revolution (AOTR) codes
-- **`/steal-a-balut-codes/`** — Steal a Balut codes
-- **`/about/`** — how the manual checking works and what we never claim
-- **`/privacy/`**, **`/terms/`** — plain-language legal pages
-- **`404.html`** — real 404 page (Cloudflare Pages serves it for unknown URLs)
-- **`robots.txt`**, **`ads.txt`** — generated endpoints (see below)
+| Guide | Route |
+| --- | --- |
+| +1 Anime Eyes | `/` |
+| Attack on Titan Revolution | `/codes-for-aotr/` |
+| Steal a Balut | `/steal-a-balut-codes/` |
 
-> **Status: local first version.** Nothing has been deployed. No domain has been purchased,
-> pointed or configured — `SITE_URL` defaults to `https://rbxeyes.com` so canonical URLs,
-> the sitemap and robots.txt all assume that origin (see [Domain note](#domain-note)).
+The site also includes its editorial methodology, privacy policy, terms and a
+static 404 page.
 
-## Stack
+## Local development
 
-| Piece         | Choice                                              |
-| ------------- | --------------------------------------------------- |
-| Framework     | [Astro](https://astro.build) v5 (stable), static output |
-| Language      | TypeScript (strict)                                 |
-| Package manager | pnpm (pinned via `packageManager` in package.json) |
-| Integrations  | `@astrojs/sitemap` only — no other runtime deps     |
-| Output        | Fully static HTML in `dist/` (Cloudflare Pages-ready) |
-| Assets        | Inline SVG + one generated PNG (`public/og.png`) — no external asset dependencies |
-
-## Quick start
-
-Prerequisites: Node 20+ and pnpm (corepack: `corepack enable`).
+Use Node 20+ and the pnpm version pinned in `package.json`. With Corepack,
+prefix the commands with `corepack` if `pnpm` is unavailable on your PATH.
 
 ```sh
-pnpm install        # install dependencies
-pnpm dev            # dev server at http://localhost:4321
-pnpm validate       # validate src/data/*.json only
-pnpm build          # validate data, then build static site into dist/
-pnpm preview        # serve the built dist/ locally
-pnpm og             # regenerate public/og.png from scripts/generate-og.mjs
+pnpm install --frozen-lockfile
+pnpm dev
+pnpm validate   # check the source data
+pnpm check      # Astro and TypeScript diagnostics
+pnpm test       # code grouping, anchors and date formatting
+pnpm build      # validate data and write the static site to dist/
+pnpm preview    # serve that build locally
+pnpm og         # regenerate the original 1200 × 630 share image
 ```
 
-## Configuration
+Astro produces static HTML with Vite. The code list, sources and disclosure
+panels work without JavaScript. Clipboard controls, filtering and local
+redemption marks progressively enhance the page.
 
-`SITE_URL` is the single origin used for `<link rel="canonical">`, Open Graph URLs, the
-sitemap and the generated `robots.txt`. Default: `https://rbxeyes.com`.
+## Canonical origin
+
+The deployed origin is [rbxeyes.pages.dev](https://rbxeyes.pages.dev/). Astro's
+`site` setting drives canonical links, social metadata, JSON-LD, robots,
+sitemap, `llms.txt` and the ads.txt host. The build accepts an HTTPS origin
+through the shell or the Vite `.env` file. Shell configuration takes priority.
 
 ```sh
-SITE_URL=https://preview.example.org pnpm build   # build for another origin
+SITE_URL=https://preview.example.org pnpm build
 ```
 
-It can also be put in `.env` (see `.env.example`).
+The build publishes `/sitemap.xml` alongside the existing
+`/sitemap-index.xml` and its shard files. The 404 page carries
+`noindex, follow` and is excluded from the sitemap.
 
-## Advertising (optional, AdSense-ready)
-
-Ads are **off by default and currently unset** — this build loads no Google
-script, renders no ad units and keeps `ads.txt` comment-only. There is no ads
-tracking of any kind right now.
-
-The plumbing is real and typed, so enabling it later is config-only:
-
-| Variable | Meaning |
-| -------- | ------- |
-| `PUBLIC_ADSENSE_CLIENT` | Real AdSense publisher id: `pub-…` or `ca-pub-…` + 10–20 digits. Loads the Google script and enables units. |
-| `PUBLIC_ADSENSE_SLOT_TOP` | Slot (ad unit) id, 8–20 digits, for the placement after the active-codes section. |
-| `PUBLIC_ADSENSE_SLOT_BOTTOM` | Slot id for the placement after the how-to-redeem section, before the FAQ. |
-
-Rules enforced in `src/lib/ads.ts`:
-
-- **No invented IDs.** An unset or malformed value is ignored with a build-time
-  warning naming the variable — never faked with a placeholder or test id.
-- The Google library script is emitted **only** when `PUBLIC_ADSENSE_CLIENT`
-  is valid; a unit renders **only** when both client and its slot are valid.
-- Every unit is labelled "Advertisement" and sits between page sections with
-  generous spacing — never inside a table, never next to the Copy buttons.
-- `ads.txt` (generated endpoint `src/pages/ads.txt.ts`) stays comment-only
-  until a valid publisher is configured, then contains exactly one Google
-  line derived from that publisher id.
-
-```sh
-PUBLIC_ADSENSE_CLIENT=ca-pub-XXXXXXXXXXXXXXXX \
-PUBLIC_ADSENSE_SLOT_TOP=1234567890 \
-PUBLIC_ADSENSE_SLOT_BOTTOM=0987654321 pnpm build
-```
-
-(With real values, obviously. The privacy page's advertising section also
-switches to the AdSense/cookies wording automatically when a client is set.)
-
-## Share art
-
-`public/og.png` (1200×630) is original artwork generated by
-`scripts/generate-og.mjs` — a dependency-free Node script (pure pixel drawing
-plus a minimal PNG encoder). Every page references it via absolute
-`SITE_URL`-based `og:image` / `twitter:image` meta with
-`twitter:card=summary_large_image`. Change the design in the script and rerun
-`pnpm og`; commit the regenerated PNG.
-
-## Project structure
-
-```
-src/
-  data/                  # one JSON per game — THE code data (edit these)
-    anime-eyes.json
-    aotr.json
-    steal-a-balut.json
-  lib/
-    types.ts             # shared types for the JSON schema
-    games.ts             # game registry: JSON + editorial copy (intros, steps, FAQs, SEO)
-    format.ts            # deterministic date helpers (never read the clock)
-    ads.ts               # AdSense build-time config + validation (no invented IDs)
-  components/            # typed, reusable .astro components (incl. AdSlot)
-  layouts/BaseLayout.astro
-  pages/                 # game pages, about, privacy, terms, 404 + robots.txt/ads.txt endpoints
-  styles/global.css      # design system (dark editorial, mint accent, responsive tables)
-scripts/validate-data.mjs  # data precheck, runs before every build
-scripts/generate-og.mjs    # regenerates public/og.png (run via `pnpm og`)
-public/favicon.svg
-public/og.png            # generated share card (1200×630)
-```
+`rbxeyes.com` is a prospective custom domain. Set `SITE_URL` to it after the
+owner confirms domain control and the HTTPS routes work. If the platform
+supports it, redirect the former public origin to the corresponding paths on
+the chosen domain and update the sitemap submission at the same time.
 
 ## Updating code data
 
-Edit the game's JSON in `src/data/`. Each code entry looks like this:
+Edit the game's JSON in `src/data/`. Editorial copy and redemption steps live
+in `src/lib/games.ts`. [SOURCE.md](./SOURCE.md) records where the existing data
+came from.
 
-```json
-{
-  "code": "UPDATE2",
-  "reward": "15 kyubi coins",
-  "status": "active",
-  "note": "Pro Game Guides words it “15 Kurama Coins, 2x Chakra boost (5 minutes)”.",
-  "sources": ["https://…", "https://…"],
-  "lastChecked": "2026-11-06",
-  "sourceUpdated": ["2026-11-05", "2026-11-02"]
-}
-```
+- Keep the exact code and source reward text. Record spelling and reward
+  disagreements in `note` with links to the publications.
+- Use `active` when at least two independent publishers agree at the read time,
+  `needs-check` for partial or conflicting evidence and `expired` when a
+  publisher explicitly lists the code as expired or removed.
+- Keep `lastChecked` as the actual source-read date. `sourceUpdated` contains
+  the distinct published or updated dates of the cited source documents.
+- When a cited publication prints a cutoff for the same spelling, add
+  `reportedExpiry` with its ISO UTC-calendar `date`, source URL and
+  `approximate` boolean. An earlier date goes to “Past reported expiry” in
+  the next build. The listing retains the original source status, exact
+  spelling and cutoff attribution. Dates without a cutoff time stay in the
+  original status on the date itself. The build performs no live recheck.
+- Confirm Roblox experience URLs and preserve who verified or shared them.
+  Update `SOURCE.md` with changes to provenance.
 
-| Field           | Meaning                                                                 |
-| --------------- | ----------------------------------------------------------------------- |
-| `code`          | Exact code string as printed by the source — never altered              |
-| `reward`        | Reward text **verbatim** from the most recent source — never invented or merged |
-| `status`        | `active` \| `needs-check` \| `expired` (see rules below)                |
-| `note`          | Discrepancies, expiry dates, requirements. Required for `needs-check`   |
-| `sources`       | URLs of this game's sources (must exist in the game's `sources` array)  |
-| `lastChecked`   | The date **you actually read** the sources (ISO `YYYY-MM-DD`)           |
-| `sourceUpdated` | The sources' own published/updated dates — must match the referenced sources' dates |
+`pnpm validate` checks valid dates, source references, independent source
+domains for active codes, status names, duplicates and required notes.
 
-**Rules (enforced by `pnpm validate` where machine-checkable, by discipline elsewhere):**
+## Optional advertising
 
-1. Never invent a code, a reward or an expiry date. If no source printed it, it doesn't exist here.
-2. `active` requires **at least two independent sources** agreeing the code works (the validator warns otherwise).
-3. Single-source codes, spelling conflicts between sources, or expiries landing on the read date go to `needs-check`, with the uncertainty spelled out in `note`.
-4. `expired` only when a source explicitly says so (or lists it in their expired section).
-5. Keep disagreements in `note` — show the newer source's wording verbatim, mention the older one; don't merge reward texts.
-6. Set `lastChecked`/`sourceUpdated` honestly. The H1 month and every "last read" line come from these dates — never from the build clock, and nothing auto-updates them.
-7. When a source disappears or a new one is adopted, update the game's `sources` array and `SOURCE.md` together.
+Advertising is off unless a valid real publisher is configured. The default
+build emits a comment-only `ads.txt`, with no Google script or ad units.
 
-Editorial copy (intros, redemption steps, FAQs, SEO titles) lives in `src/lib/games.ts`.
+| Build variable | Purpose |
+| --- | --- |
+| `PUBLIC_ADSENSE_CLIENT` | Publisher identifier with `pub-` or `ca-pub-` and 10–20 digits |
+| `PUBLIC_ADSENSE_SLOT_TOP` | 8–20 digits for the placement after the reported-active section |
+| `PUBLIC_ADSENSE_SLOT_BOTTOM` | 8–20 digits for the placement after the redemption guide |
 
-## Data validation
-
-`scripts/validate-data.mjs` runs automatically before every build (`pnpm build`) and checks:
-required fields and types, the status enum, `https` URLs, ISO dates, no duplicate codes,
-source references resolve, per-code `lastChecked` matches the game's, per-code `sourceUpdated`
-matches the referenced sources' dates, `needs-check` entries carry an explanatory note, and
-the two-source rule for `active` (as a warning). It never touches the network — checking is
-manual by design.
-
-## Deploying later (informational)
-
-The build output is a fully static `dist/` directory suitable for any static host. For
-Cloudflare Pages: build command `pnpm build`, output directory `dist`. The build emits a
-real `dist/404.html`, which Cloudflare Pages serves with a 404 status for unknown URLs.
-Deployment, domain purchase and DNS are intentionally out of scope for this first version.
-
-## Domain note
-
-`rbxeyes.com` is the intended origin and the default in `SITE_URL`, but **the domain has not
-been bought, pointed or configured anywhere**. Until it is real, canonical tags, the sitemap
-and robots.txt reference it on trust — override `SITE_URL` if you host this build anywhere else.
-
-## Research log
-
-Every source page and research URL used to seed the data, with read dates, publication dates
-and all known discrepancies, is documented in [`SOURCE.md`](./SOURCE.md).
+A valid publisher enables the Google library and its seller entry. Both a
+publisher and the placement's slot are required to show a labelled placement.
+The privacy page reflects the build setting. Configure any required publisher
+consent tooling before enabling advertising.

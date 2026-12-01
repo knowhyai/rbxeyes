@@ -1,8 +1,6 @@
 /// <reference types="astro/client" />
 
 interface ImportMetaEnv {
-  /** Canonical site origin; see astro.config.mjs and src/consts.ts. */
-  readonly SITE_URL?: string;
   /**
    * Google AdSense publisher id ("pub-…" or "ca-pub-" + 10–20 digits).
    * Unset or invalid -> no ad script, no ad units, comment-only ads.txt.
