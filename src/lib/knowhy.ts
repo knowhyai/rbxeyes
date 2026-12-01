@@ -14,5 +14,4 @@ export const moreTools = [
   { label: 'AI Quota Reset Monitor', host: 'reset.knowhy.net' },
   { label: 'Startup & Funding Radar', host: 'scope.knowhy.net' },
   { label: 'Temporary Email', host: 'mail.knowhy.net', path: '/en' },
-  { label: 'Private Knowledge Vault', host: 'vault.knowhy.net' },
 ];
